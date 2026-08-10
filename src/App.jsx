@@ -123,6 +123,7 @@ function App() {
   const [leaderboard, setLeaderboard] = useState([])
   const [playerName, setPlayerName] = useState('')
   const [scoreSubmitted, setScoreSubmitted] = useState(false)
+  const [lbReady, setLbReady] = useState(false)
 
   const directionRef = useRef(direction)
   const snakeRef = useRef(snake)
@@ -147,6 +148,7 @@ function App() {
     setShowLeaderboard(false)
     setScoreSubmitted(false)
     setPlayerName('')
+    setLbReady(false)
   }, [])
 
   const handleSubmitScore = useCallback(async () => {
@@ -161,7 +163,7 @@ function App() {
     (e) => {
       if (gameOverRef.current) {
         if (showLeaderboard) {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (lbReady && (e.key === 'Enter' || e.key === ' ')) {
             resetGame()
           }
           return
@@ -338,7 +340,10 @@ function App() {
 
   useEffect(() => {
     if (showLeaderboard) {
+      setLbReady(false)
+      const timer = setTimeout(() => setLbReady(true), 300)
       fetchLeaderboard().then(setLeaderboard)
+      return () => clearTimeout(timer)
     }
   }, [showLeaderboard])
 
@@ -420,7 +425,7 @@ function App() {
         <div className="modal-backdrop" onClick={(e) => e.stopPropagation()}>
           <div className="modal">
             <h2>Leaderboard</h2>
-            <button className="restart-btn" onClick={resetGame} autoFocus>
+            <button className="restart-btn" onClick={lbReady ? resetGame : undefined} autoFocus>
               Play Again
             </button>
             <div className="lb-divider">
