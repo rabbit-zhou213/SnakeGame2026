@@ -89,7 +89,8 @@ async function fetchLeaderboard() {
 }
 
 async function saveToLeaderboard(name, score) {
-  const lb = getLocalLeaderboard()
+  // Always read latest from API first to avoid overwriting other scores
+  let lb = await fetchLeaderboard()
   lb.push({ name, score, date: new Date().toISOString() })
   lb.sort((a, b) => b.score - a.score)
   if (lb.length > 50) lb.length = 50
@@ -471,7 +472,7 @@ function App() {
             )}
             <ol className="leaderboard-list">
               {Array.isArray(leaderboard) && leaderboard.length === 0 && <li className="empty-msg">No records yet</li>}
-              {Array.isArray(leaderboard) && leaderboard.map((entry, i) => (
+              {Array.isArray(leaderboard) && leaderboard.slice(0, 10).map((entry, i) => (
                 <li key={i} className={entry.name === playerName.trim() && entry.score === score ? 'highlight' : ''}>
                   <span className="rank">{i + 1}</span>
                   <span className="lb-name">{entry.name}</span>
