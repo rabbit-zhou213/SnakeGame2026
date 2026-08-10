@@ -58,9 +58,13 @@ const BIN_ID = import.meta.env.VITE_JSONBIN_BIN_ID
 const ACCESS_KEY = import.meta.env.VITE_JSONBIN_ACCESS_KEY
 const BIN_URL = BIN_ID ? `https://api.jsonbin.io/v3/b/${BIN_ID}` : null
 
+function ensureArray(val) {
+  return Array.isArray(val) ? val : []
+}
+
 function getLocalLeaderboard() {
   try {
-    return JSON.parse(localStorage.getItem('snakeLeaderboard') || '[]')
+    return ensureArray(JSON.parse(localStorage.getItem('snakeLeaderboard') || '[]'))
   } catch {
     return []
   }
@@ -78,7 +82,7 @@ async function fetchLeaderboard() {
     })
     if (!res.ok) throw new Error('API error')
     const data = await res.json()
-    return data.record || []
+    return ensureArray(data.record)
   } catch {
     return getLocalLeaderboard()
   }
@@ -124,6 +128,8 @@ function App() {
   const [playerName, setPlayerName] = useState('')
   const [scoreSubmitted, setScoreSubmitted] = useState(false)
   const [lbReady, setLbReady] = useState(false)
+  const restartBtnRef = useRef(null)
+  const lbReadyRef = useRef(false)
 
   const directionRef = useRef(direction)
   const snakeRef = useRef(snake)
@@ -136,6 +142,7 @@ function App() {
   snakeRef.current = snake
   foodsRef.current = foods
   gameOverRef.current = gameOver
+  lbReadyRef.current = lbReady
 
   const resetGame = useCallback(() => {
     const { snake: newSnake, direction: newDir } = createRandomSnake()
@@ -156,14 +163,14 @@ function App() {
     await saveToLeaderboard(playerName.trim(), score)
     setScoreSubmitted(true)
     const lb = await fetchLeaderboard()
-    setLeaderboard(lb)
+    setLeaderboard(ensureArray(lb))
   }, [playerName, score])
 
   const handleKeyDown = useCallback(
     (e) => {
       if (gameOverRef.current) {
         if (showLeaderboard) {
-          if (lbReady && (e.key === 'Enter' || e.key === ' ')) {
+          if (lbReadyRef.current && (e.key === 'Enter' || e.key === ' ')) {
             resetGame()
           }
           return
@@ -218,6 +225,7 @@ function App() {
 
   const handleTouchEnd = useCallback((e) => {
     if (!touchStartRef.current) return
+    if (gameOverRef.current) return
     const touch = e.changedTouches[0]
     const dx = touch.clientX - touchStartRef.current.x
     const dy = touch.clientY - touchStartRef.current.y
@@ -239,11 +247,12 @@ function App() {
   }, [])
 
   const handleBoardTap = useCallback(() => {
-    if (gameOver && !showLeaderboard) {
+    if (showLeaderboard) return
+    if (gameOver) {
       setShowLeaderboard(true)
       return
     }
-    if (!isRunning && !gameOver) {
+    if (!isRunning) {
       setIsRunning(true)
     }
   }, [isRunning, gameOver, showLeaderboard])
@@ -341,8 +350,13 @@ function App() {
   useEffect(() => {
     if (showLeaderboard) {
       setLbReady(false)
-      const timer = setTimeout(() => setLbReady(true), 300)
-      fetchLeaderboard().then(setLeaderboard)
+      const timer = setTimeout(() => {
+        setLbReady(true)
+        restartBtnRef.current?.focus()
+      }, 300)
+      fetchLeaderboard()
+        .then((data) => setLeaderboard(ensureArray(data)))
+        .catch(() => setLeaderboard([]))
       return () => clearTimeout(timer)
     }
   }, [showLeaderboard])
@@ -377,6 +391,7 @@ function App() {
       </div>
       <div
         className="board-wrapper"
+        style={showLeaderboard ? { pointerEvents: 'none' } : undefined}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onClick={handleBoardTap}
@@ -425,7 +440,7 @@ function App() {
         <div className="modal-backdrop" onClick={(e) => e.stopPropagation()}>
           <div className="modal">
             <h2>Leaderboard</h2>
-            <button className="restart-btn" onClick={lbReady ? resetGame : undefined} autoFocus>
+            <button className="restart-btn" ref={restartBtnRef} onClick={lbReady ? resetGame : undefined} disabled={!lbReady} onKeyDown={(e) => e.preventDefault()}>
               Play Again
             </button>
             <div className="lb-divider">
@@ -455,8 +470,8 @@ function App() {
               </div>
             )}
             <ol className="leaderboard-list">
-              {leaderboard.length === 0 && <li className="empty-msg">No records yet</li>}
-              {leaderboard.map((entry, i) => (
+              {Array.isArray(leaderboard) && leaderboard.length === 0 && <li className="empty-msg">No records yet</li>}
+              {Array.isArray(leaderboard) && leaderboard.map((entry, i) => (
                 <li key={i} className={entry.name === playerName.trim() && entry.score === score ? 'highlight' : ''}>
                   <span className="rank">{i + 1}</span>
                   <span className="lb-name">{entry.name}</span>
