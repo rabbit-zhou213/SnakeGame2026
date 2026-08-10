@@ -394,7 +394,7 @@ function App() {
           <div className="overlay game-over-overlay">
             <h2>Game Over</h2>
             <p className="final-score">{score}</p>
-            <p className="go-hint">Tap to continue</p>
+            <p className="go-hint">Press Space or tap to continue</p>
           </div>
         )}
       </div>

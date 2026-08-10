@@ -452,8 +452,8 @@
   background: #E1E1E4;
 }
 
-/* Hide D-pad on desktop */
-@media (min-width: 769px) {
+/* Hide D-pad on larger desktop screens */
+@media (min-width: 769px) and (hover: hover) {
   .dpad-wrapper {
     display: none;
   }
