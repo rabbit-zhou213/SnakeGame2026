@@ -32,6 +32,9 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          VITE_JSONBIN_BIN_ID: ${{ secrets.VITE_JSONBIN_BIN_ID }}
+          VITE_JSONBIN_ACCESS_KEY: ${{ secrets.VITE_JSONBIN_ACCESS_KEY }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
