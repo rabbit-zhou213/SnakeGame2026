@@ -1,0 +1,27 @@
+:root {
+  --color-primary: #34C759;
+  --color-primary-hover: #2DA84A;
+  --color-background: #F7F7F9;
+  --color-surface: #FFFFFF;
+  --color-text: #202026;
+  --color-text-muted: #85858B;
+  --color-muted: #E1E1E4;
+  --color-border: #DDDEE2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
